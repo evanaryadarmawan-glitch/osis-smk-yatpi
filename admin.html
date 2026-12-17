@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - OSIS SMK YATPI Godong</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/logo-osis-32.png">
+    <link rel="apple-touch-icon" href="assets/logo-osis-192.png">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { primary: '#1d4ed8', darkBlue: '#0b1329', lightBg: '#f1f5f9' },
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass { background: rgba(255,255,255,0.95); border: 1px solid rgba(226,232,240,.9); }
+        .nav-item.active { background: #1d4ed8; color: #fff; }
+        .nav-item:not(.active):hover { background: #f1f5f9; }
+        .thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 12px; background: #e2e8f0; }
+        .modal-bg { background: rgba(15,23,42,.55); backdrop-filter: blur(6px); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+    </style>
+</head>
+<body class="bg-lightBg text-slate-800 antialiased">
+
+<!-- LOGIN -->
+<div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-darkBlue px-4">
+    <div class="max-w-md w-full bg-white p-8 rounded-3xl shadow-2xl">
+        <div class="text-center mb-8">
+            <img src="assets/logo-osis.png" alt="Logo OSIS" class="w-20 h-20 mx-auto rounded-full object-contain shadow-lg mb-4 bg-white">
+            <h2 class="text-2xl font-extrabold text-slate-900">Admin Panel</h2>
+            <p class="text-xs text-slate-500 mt-1">OSIS SMK YATPI Godong · Login aman via Firebase Auth</p>
+        </div>
+        <form onsubmit="handleLogin(event)" class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-2">Email Admin</label>
+                <input type="email" id="admin-email" placeholder="admin@sekolah.sch.id" autocomplete="username" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary" required>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-2">Password</label>
+                <input type="password" id="admin-pass" placeholder="Masukkan password..." autocomplete="current-password" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary" required>
+            </div>
+            <button type="submit" id="btn-login" class="w-full py-3.5 rounded-xl bg-primary text-white font-extrabold text-sm shadow-lg hover:bg-blue-700 transition">Masuk Panel</button>
+        </form>
+        <p class="mt-4 text-[11px] text-slate-400 text-center leading-relaxed">Akun dibuat oleh Super Admin di panel, atau pertama kali lewat Firebase Console → Authentication.</p>
+        <div class="mt-6 text-center">
+            <a href="index.html" class="text-xs font-bold text-slate-400 hover:text-blue-600"><i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Beranda</a>
+        </div>
+    </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="admin-dashboard" class="hidden min-h-screen">
+    <header class="bg-darkBlue text-white h-16 px-3 sm:px-8 flex items-center justify-between sticky top-0 z-30 shadow-lg">
+        <div class="flex items-center space-x-2 sm:space-x-3 min-w-0">
+            <img src="assets/logo-osis.png" alt="Logo" class="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-contain bg-white p-0.5 flex-shrink-0">
+            <div class="min-w-0">
+                <span class="block text-xs sm:text-sm font-extrabold leading-tight truncate">PANEL ADMIN</span>
+                <span class="block text-[9px] sm:text-[10px] text-blue-300 font-bold uppercase tracking-wider truncate">OSIS SMK YATPI</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
+            <div class="hidden sm:block text-right mr-1">
+                <p id="hdr-name" class="text-xs font-bold leading-tight">—</p>
+                <p id="hdr-role" class="text-[10px] text-blue-300 font-bold uppercase">—</p>
+            </div>
+            <a href="index.html" target="_blank" class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold items-center gap-2"><i class="fa-solid fa-globe"></i> Lihat Website</a>
+            <button onclick="logoutAdmin()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold"><i class="fa-solid fa-right-from-bracket sm:mr-1"></i><span class="hidden sm:inline"> Keluar</span></button>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+        <!-- SIDEBAR: horizontal scroll on mobile, sticky vertical on desktop -->
+        <aside class="lg:col-span-3">
+            <nav class="glass rounded-2xl p-2 sm:p-3 shadow-sm sticky top-20 z-20">
+                <div class="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 -mx-1 px-1 scrollbar-thin" style="scrollbar-width: thin;">
+                    <button class="nav-item active flex-shrink-0 lg:w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-2 sm:gap-3 whitespace-nowrap" data-tab="dashboard" onclick="switchTab('dashboard')"><i class="fa-solid fa-chart-line w-4"></i> Dashboard</button>
+                    <button class="nav-item nav-super flex-shrink-0 lg:w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-2 sm:gap-3 whitespace-nowrap" data-tab="pembina" onclick="switchTab('pembina')"><i class="fa-solid fa-user-tie w-4"></i> Pembina</button>
+                    <button class="nav-item nav-super flex-shrink-0 lg:w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-2 sm:gap-3 whitespace-nowrap" data-tab="visimisi" onclick="switchTab('visimisi')"><i class="fa-solid fa-bullseye w-4"></i> Visi & Misi</button>
+                    <button class="nav-item nav-super flex-shrink-0 lg:w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-2 sm:gap-3 whitespace-nowrap" data-tab="pengurus" onclick="switchTab('pengurus')"><i class="fa-solid fa-users w-4"></i> Pengurus</button>
+                    <button class="nav-item flex-shrink-0 lg:w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-2 sm:gap-3 whitespace-nowrap" data-tab="agenda" onclick="switchTab('agenda')"><i class="fa-solid fa-calendar-check w-4"></i> Agenda</button>
+                    <button class="nav-item flex-shrink-0 lg:w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-2 sm:gap-3 whitespace-nowrap" data-tab="pengumuman" onclick="switchTab('pengumuman')"><i class="fa-solid fa-bullhorn w-4"></i> Pengumuman</button>
+                    <button class="nav-item flex-shrink-0 lg:w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-2 sm:gap-3 whitespace-nowrap" data-tab="galeri" onclick="switchTab('galeri')"><i class="fa-solid fa-images w-4"></i> Galeri</button>
+                    <button class="nav-item flex-shrink-0 lg:w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-2 sm:gap-3 whitespace-nowrap" data-tab="aspirasi" onclick="switchTab('aspirasi')"><i class="fa-solid fa-comments w-4"></i> Aspirasi</button>
+                    <button class="nav-item nav-super flex-shrink-0 lg:w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-2 sm:gap-3 whitespace-nowrap" data-tab="admins" onclick="switchTab('admins')"><i class="fa-solid fa-user-shield w-4"></i> Admin</button>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- CONTENT -->
+        <main class="lg:col-span-9 space-y-6">
+
+            <!-- DASHBOARD -->
+            <section id="tab-dashboard" class="tab-panel">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="glass rounded-2xl p-4 shadow-sm"><p class="text-[10px] font-bold text-slate-400 uppercase">Pengurus</p><p id="stat-pengurus" class="text-2xl font-extrabold text-primary mt-1">0</p></div>
+                    <div class="glass rounded-2xl p-4 shadow-sm"><p class="text-[10px] font-bold text-slate-400 uppercase">Agenda</p><p id="stat-agenda" class="text-2xl font-extrabold text-primary mt-1">0</p></div>
+                    <div class="glass rounded-2xl p-4 shadow-sm"><p class="text-[10px] font-bold text-slate-400 uppercase">Pengumuman</p><p id="stat-ann" class="text-2xl font-extrabold text-primary mt-1">0</p></div>
+                    <div class="glass rounded-2xl p-4 shadow-sm"><p class="text-[10px] font-bold text-slate-400 uppercase">Aspirasi</p><p id="stat-sug" class="text-2xl font-extrabold text-primary mt-1">0</p></div>
+                </div>
+                <div class="glass rounded-2xl p-6 shadow-sm mt-4">
+                    <h3 class="font-extrabold text-slate-900 mb-2">Selamat datang, Admin</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">Kelola konten portal OSIS dari menu di samping. Anda bisa menambah, mengubah, dan menghapus data pengurus, agenda, pengumuman, serta dokumentasi foto. Status agenda di website otomatis menjadi <b>Sudah Selesai</b> jika tanggalnya sudah lewat.</p>
+                </div>
+            </section>
+
+            <!-- PEMBINA -->
+            <section id="tab-pembina" class="tab-panel hidden">
+                <div class="glass rounded-2xl p-6 shadow-sm">
+                    <h3 class="text-lg font-extrabold mb-4 flex items-center gap-2"><i class="fa-solid fa-user-tie text-primary"></i> Profil Pembina</h3>
+                    <form onsubmit="savePembina(event)" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-3 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <h4 class="text-xs font-extrabold uppercase text-blue-600">Pembina Utama (P1)</h4>
+                            <input type="text" id="p1-name" placeholder="Nama lengkap" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs" required>
+                            <input type="text" id="p1-desc" placeholder="Jabatan / keterangan" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs" required>
+                            <input type="file" id="p1-photo-file" accept="image/*" class="w-full text-xs">
+                            <input type="hidden" id="p1-photo">
+                            <div class="flex items-center gap-3">
+                                <img id="p1-photo-img" src="" class="thumb hidden" alt="">
+                                <p id="p1-photo-preview" class="text-[10px] text-slate-400"></p>
+                            </div>
+                        </div>
+                        <div class="space-y-3 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <h4 class="text-xs font-extrabold uppercase text-blue-600">Koordinator Teknis (P2)</h4>
+                            <input type="text" id="p2-name" placeholder="Nama lengkap" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs" required>
+                            <input type="text" id="p2-desc" placeholder="Jabatan / keterangan" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs" required>
+                            <input type="file" id="p2-photo-file" accept="image/*" class="w-full text-xs">
+                            <input type="hidden" id="p2-photo">
+                            <div class="flex items-center gap-3">
+                                <img id="p2-photo-img" src="" class="thumb hidden" alt="">
+                                <p id="p2-photo-preview" class="text-[10px] text-slate-400"></p>
+                            </div>
+                        </div>
+                        <div class="md:col-span-2">
+                            <button type="submit" class="px-6 py-3 rounded-xl bg-primary text-white text-xs font-extrabold shadow-md hover:bg-blue-700"><i class="fa-solid fa-floppy-disk mr-2"></i>Simpan Pembina</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- VISI MISI -->
+            <section id="tab-visimisi" class="tab-panel hidden">
+                <div class="glass rounded-2xl p-6 shadow-sm">
+                    <h3 class="text-lg font-extrabold mb-4"><i class="fa-solid fa-bullseye text-primary mr-2"></i>Visi & Misi</h3>
+                    <form onsubmit="saveVisiMisi(event)" class="space-y-4">
+                        <div>
+                            <label class="text-xs font-bold text-slate-600 mb-1 block">Visi</label>
+                            <textarea id="input-visi" rows="3" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm" required></textarea>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-600 mb-1 block">Misi (satu baris per poin)</label>
+                            <textarea id="input-misi" rows="6" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm" required></textarea>
+                        </div>
+                        <button type="submit" class="px-6 py-3 rounded-xl bg-primary text-white text-xs font-extrabold"><i class="fa-solid fa-floppy-disk mr-2"></i>Simpan Visi & Misi</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- PENGURUS -->
+            <section id="tab-pengurus" class="tab-panel hidden">
+                <div class="glass rounded-2xl p-6 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <h3 class="text-lg font-extrabold"><i class="fa-solid fa-users text-primary mr-2"></i>Pengurus Inti</h3>
+                        <button onclick="openPengurusModal()" class="px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold shadow-md hover:bg-blue-700"><i class="fa-solid fa-plus mr-2"></i>Tambah Pengurus</button>
+                    </div>
+                    <div id="admin-pengurus-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+            </section>
+
+            <!-- AGENDA -->
+            <section id="tab-agenda" class="tab-panel hidden">
+                <div class="glass rounded-2xl p-6 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <h3 class="text-lg font-extrabold"><i class="fa-solid fa-calendar-check text-primary mr-2"></i>Agenda Kegiatan</h3>
+                        <button onclick="openAgendaModal()" class="px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold shadow-md hover:bg-blue-700"><i class="fa-solid fa-plus mr-2"></i>Tambah Agenda</button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mb-4">Status di website otomatis: <span class="font-bold text-amber-600">Berjalan</span> jika tanggal belum lewat, <span class="font-bold text-emerald-600">Sudah Selesai</span> jika sudah lewat.</p>
+                    <div id="admin-agenda-list" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- PENGUMUMAN -->
+            <section id="tab-pengumuman" class="tab-panel hidden">
+                <div class="glass rounded-2xl p-6 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <h3 class="text-lg font-extrabold"><i class="fa-solid fa-bullhorn text-primary mr-2"></i>Pengumuman Sekolah</h3>
+                        <button onclick="openAnnModal()" class="px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold shadow-md hover:bg-blue-700"><i class="fa-solid fa-plus mr-2"></i>Tambah Pengumuman</button>
+                    </div>
+                    <div id="admin-ann-list" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- GALERI -->
+            <section id="tab-galeri" class="tab-panel hidden">
+                <div class="glass rounded-2xl p-6 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <h3 class="text-lg font-extrabold"><i class="fa-solid fa-images text-primary mr-2"></i>Dokumentasi Foto</h3>
+                        <button onclick="openGalleryModal()" class="px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold shadow-md hover:bg-blue-700"><i class="fa-solid fa-plus mr-2"></i>Tambah Foto</button>
+                    </div>
+                    <div id="admin-gallery-list" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+                </div>
+            </section>
+
+            <!-- ASPIRASI -->
+            <section id="tab-aspirasi" class="tab-panel hidden">
+                <div class="glass rounded-2xl p-6 shadow-sm">
+                    <h3 class="text-lg font-extrabold mb-4"><i class="fa-solid fa-comments text-primary mr-2"></i>Kotak Aspirasi Siswa</h3>
+                    <div id="admin-suggestions-list" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- KELOLA ADMIN (Super Admin only) -->
+            <section id="tab-admins" class="tab-panel hidden">
+                <div class="glass rounded-2xl p-6 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h3 class="text-lg font-extrabold"><i class="fa-solid fa-user-shield text-primary mr-2"></i>Kelola Akun Admin</h3>
+                            <p class="text-[11px] text-slate-500 mt-1">Super Admin = akses penuh. Admin biasa = agenda, pengumuman, galeri, aspirasi.</p>
+                        </div>
+                        <button onclick="openAdminModal()" class="px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold shadow-md hover:bg-blue-700"><i class="fa-solid fa-user-plus mr-2"></i>Tambah Admin</button>
+                    </div>
+                    <div id="admin-users-list" class="space-y-3"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<!-- MODAL PENGURUS -->
+<div id="modal-pengurus" class="fixed inset-0 z-50 hidden items-center justify-center modal-bg p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6">
+        <h3 id="modal-pengurus-title" class="text-lg font-extrabold mb-4">Tambah Pengurus</h3>
+        <form onsubmit="savePengurus(event)" class="space-y-3">
+            <input type="hidden" id="pengurus-id">
+            <input type="text" id="pengurus-name" placeholder="Nama lengkap" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" required>
+            <input type="text" id="pengurus-role" placeholder="Jabatan (contoh: Ketua OSIS)" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" required>
+            <div>
+                <label class="text-[11px] font-bold text-slate-500 mb-1 block">Foto (opsional)</label>
+                <input type="file" id="pengurus-photo-file" accept="image/*" class="w-full text-xs">
+                <input type="hidden" id="pengurus-photo">
+                <img id="pengurus-photo-preview" class="thumb mt-2 hidden" alt="">
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-pengurus')" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">Batal</button>
+                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL AGENDA -->
+<div id="modal-agenda" class="fixed inset-0 z-50 hidden items-center justify-center modal-bg p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6">
+        <h3 id="modal-agenda-title" class="text-lg font-extrabold mb-4">Tambah Agenda</h3>
+        <form onsubmit="saveAgenda(event)" class="space-y-3">
+            <input type="hidden" id="agenda-id">
+            <input type="text" id="agenda-title" placeholder="Nama agenda" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" required>
+            <input type="text" id="agenda-date" placeholder="Tanggal (contoh: 15 Mei 2026 atau 2026-05-15)" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" required>
+            <input type="text" id="agenda-cat" placeholder="Kategori (Workshop, LDKS, dll)" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" required>
+            <textarea id="agenda-desc" rows="3" placeholder="Deskripsi kegiatan" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm"></textarea>
+            <div>
+                <label class="text-[11px] font-bold text-slate-500 mb-1 block">Foto / poster (opsional)</label>
+                <input type="file" id="agenda-photo-file" accept="image/*" class="w-full text-xs">
+                <input type="hidden" id="agenda-photo">
+                <img id="agenda-photo-preview" class="thumb mt-2 hidden" alt="">
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-agenda')" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">Batal</button>
+                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL PENGUMUMAN -->
+<div id="modal-ann" class="fixed inset-0 z-50 hidden items-center justify-center modal-bg p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6">
+        <h3 id="modal-ann-title" class="text-lg font-extrabold mb-4">Tambah Pengumuman</h3>
+        <form onsubmit="saveAnnouncement(event)" class="space-y-3">
+            <input type="hidden" id="ann-id">
+            <input type="text" id="ann-title" placeholder="Judul pengumuman" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" required>
+            <input type="text" id="ann-badge" placeholder="Badge (Penting / Info / Akademik)" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" required>
+            <textarea id="ann-desc" rows="3" placeholder="Isi pengumuman" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm"></textarea>
+            <div>
+                <label class="text-[11px] font-bold text-slate-500 mb-1 block">Gambar (opsional)</label>
+                <input type="file" id="ann-photo-file" accept="image/*" class="w-full text-xs">
+                <input type="hidden" id="ann-photo">
+                <img id="ann-photo-preview" class="thumb mt-2 hidden" alt="">
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-ann')" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">Batal</button>
+                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL GALERI -->
+<div id="modal-gallery" class="fixed inset-0 z-50 hidden items-center justify-center modal-bg p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6">
+        <h3 id="modal-gallery-title" class="text-lg font-extrabold mb-4">Tambah Dokumentasi</h3>
+        <form onsubmit="saveGallery(event)" class="space-y-3">
+            <input type="hidden" id="gallery-id">
+            <input type="text" id="gallery-desc" placeholder="Keterangan foto" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" required>
+            <div>
+                <label class="text-[11px] font-bold text-slate-500 mb-1 block">File foto</label>
+                <input type="file" id="gallery-file-input" accept="image/*" class="w-full text-xs">
+                <input type="hidden" id="gallery-url">
+                <img id="gallery-photo-preview" class="w-full h-40 object-cover rounded-xl mt-2 hidden bg-slate-100" alt="">
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-gallery')" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">Batal</button>
+                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL TAMBAH ADMIN -->
+<div id="modal-admin" class="fixed inset-0 z-50 hidden items-center justify-center modal-bg p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6">
+        <h3 class="text-lg font-extrabold mb-4">Tambah Akun Admin</h3>
+        <form onsubmit="createAdminAccount(event)" class="space-y-3">
+            <input type="text" id="new-admin-name" placeholder="Nama lengkap" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" required>
+            <input type="email" id="new-admin-email" placeholder="Email login" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" required>
+            <input type="password" id="new-admin-pass" placeholder="Password (min. 6 karakter)" minlength="6" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" required>
+            <select id="new-admin-role" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm" required>
+                <option value="admin">Admin biasa (konten)</option>
+                <option value="superadmin">Super Admin (akses penuh)</option>
+            </select>
+            <p class="text-[11px] text-amber-600 leading-relaxed">Akun dibuat di Firebase Auth. Email harus unik. Setelah dibuat, admin bisa login langsung.</p>
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-admin')" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">Batal</button>
+                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold">Buat Akun</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="firebase-config.js"></script>
+<script src="supabase-config.js"></script>
+<script>
+/** Role saat ini: 'superadmin' | 'admin' | null */
+let currentRole = null;
+let currentUser = null;
+let dataCache = { pengurus: {}, agendas: {}, announcements: {}, gallery: {}, suggestions: {}, admins: {} };
+
+const SUPER_ONLY_TABS = ['pembina', 'visimisi', 'pengurus', 'admins'];
+
+function showNotification(message, type = 'success') {
+    const existing = document.getElementById('toast-notification');
+    if (existing) existing.remove();
+    const toast = document.createElement('div');
+    toast.id = 'toast-notification';
+    toast.className = `fixed top-5 right-5 z-[100] px-5 py-3.5 rounded-2xl shadow-xl text-white text-xs font-bold flex items-center gap-2 ${type === 'error' ? 'bg-rose-500' : 'bg-emerald-500'}`;
+    toast.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-triangle-exclamation' : 'fa-circle-check'}"></i> ${message}`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 4000);
+}
+
+function isSuper() {
+    return currentRole === 'superadmin';
+}
+
+function applyRoleUI() {
+    document.querySelectorAll('.nav-super').forEach(el => {
+        el.style.display = isSuper() ? '' : 'none';
+    });
+    const nameEl = document.getElementById('hdr-name');
+    const roleEl = document.getElementById('hdr-role');
+    if (nameEl) nameEl.textContent = (currentUser && (currentUser.name || currentUser.email)) || 'Admin';
+    if (roleEl) roleEl.textContent = isSuper() ? 'Super Admin' : 'Admin';
+    const welcome = document.querySelector('#tab-dashboard h3');
+    if (welcome) welcome.textContent = 'Selamat datang, ' + (isSuper() ? 'Super Admin' : 'Admin');
+}
+
+async function handleLogin(e) {
+    e.preventDefault();
+    const email = document.getElementById('admin-email').value.trim();
+    const pass = document.getElementById('admin-pass').value;
+    const btn = document.getElementById('btn-login');
+    btn.disabled = true;
+    btn.textContent = 'Memverifikasi...';
+    try {
+        await auth.signInWithEmailAndPassword(email, pass);
+        // onAuthStateChanged akan memproses role
+    } catch (err) {
+        console.error(err);
+        let msg = 'Login gagal';
+        if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+            msg = 'Email atau password salah';
+        } else if (err.code === 'auth/too-many-requests') {
+            msg = 'Terlalu banyak percobaan. Coba lagi nanti';
+        } else {
+            msg = err.message || msg;
+        }
+        showNotification(msg, 'error');
+        btn.disabled = false;
+        btn.textContent = 'Masuk Panel';
+    }
+}
+
+async function logoutAdmin() {
+    try {
+        await auth.signOut();
+    } catch (e) { console.error(e); }
+    currentRole = null;
+    currentUser = null;
+    location.reload();
+}
+
+async function resolveAdminProfile(user) {
+    const snap = await db.collection('admins').doc(user.uid).get();
+    if (!snap.exists) {
+        // Fallback: izinkan login jika email cocok dengan dokumen admin (setup lama)
+        // atau tolak jika tidak ada profil
+        throw new Error('Akun belum terdaftar sebagai admin. Minta Super Admin menambahkan email Anda, atau buat dokumen admins/' + user.uid + ' di Firestore.');
+    }
+    const data = snap.data();
+    return {
+        uid: user.uid,
+        email: user.email,
+        name: data.name || user.email,
+        role: data.role === 'superadmin' ? 'superadmin' : 'admin'
+    };
+}
+
+function enterDashboard(profile) {
+    currentUser = profile;
+    currentRole = profile.role;
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('admin-dashboard').classList.remove('hidden');
+    applyRoleUI();
+    loadAdminData();
+}
+
+auth.onAuthStateChanged(async (user) => {
+    const btn = document.getElementById('btn-login');
+    if (!user) {
+        document.getElementById('login-screen').classList.remove('hidden');
+        document.getElementById('admin-dashboard').classList.add('hidden');
+        if (btn) { btn.disabled = false; btn.textContent = 'Masuk Panel'; }
+        return;
+    }
+    try {
+        const profile = await resolveAdminProfile(user);
+        enterDashboard(profile);
+    } catch (err) {
+        console.error(err);
+        showNotification(err.message || 'Bukan akun admin', 'error');
+        await auth.signOut();
+        if (btn) { btn.disabled = false; btn.textContent = 'Masuk Panel'; }
+    }
+});
+
+function checkAuth() {
+    // Digantikan oleh onAuthStateChanged
+}
+
+function switchTab(tab) {
+    if (SUPER_ONLY_TABS.includes(tab) && !isSuper()) {
+        showNotification('Menu ini hanya untuk Super Admin', 'error');
+        return;
+    }
+    document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    const panel = document.getElementById('tab-' + tab);
+    if (panel) panel.classList.remove('hidden');
+    const btn = document.querySelector(`.nav-item[data-tab="${tab}"]`);
+    if (btn) btn.classList.add('active');
+}
+
+function openModal(id) {
+    const m = document.getElementById(id);
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+}
+function closeModal(id) {
+    const m = document.getElementById(id);
+    m.classList.add('hidden');
+    m.classList.remove('flex');
+}
+
+function parseAgendaDate(dateStr) {
+    if (!dateStr) return null;
+    const s = String(dateStr).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+        const d = new Date(s);
+        return isNaN(d.getTime()) ? null : d;
+    }
+    const m1 = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (m1) return new Date(+m1[3], +m1[2] - 1, +m1[1]);
+    const months = { januari:0, jan:0, februari:1, feb:1, maret:2, mar:2, april:3, apr:3, mei:4, juni:5, jun:5, juli:6, jul:6, agustus:7, agu:7, ags:7, september:8, sep:8, oktober:9, okt:9, november:10, nov:10, desember:11, des:11 };
+    const m2 = s.toLowerCase().match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/);
+    if (m2 && months[m2[2]] !== undefined) return new Date(+m2[3], months[m2[2]], +m2[1]);
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+}
+
+function getAgendaStatus(dateStr) {
+    const d = parseAgendaDate(dateStr);
+    if (!d) return { label: 'Agenda', cls: 'bg-slate-100 text-slate-600' };
+    const today = new Date(); today.setHours(0,0,0,0);
+    const eventDay = new Date(d); eventDay.setHours(0,0,0,0);
+    if (eventDay < today) return { label: 'Sudah Selesai', cls: 'bg-emerald-100 text-emerald-700' };
+    return { label: 'Berjalan', cls: 'bg-amber-100 text-amber-800' };
+}
+
+function esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function photoThumb(url) {
+    if (!url) return '<div class="thumb flex items-center justify-center text-slate-400"><i class="fa-solid fa-image"></i></div>';
+    return `<img src="${esc(url)}" class="thumb" alt="" onerror="this.outerHTML='<div class=\\'thumb flex items-center justify-center text-slate-400\\'><i class=\\'fa-solid fa-image\\'></i></div>'">`;
+}
+
+/* ========== LOAD REALTIME (Firestore) ========== */
+function loadAdminData() {
+    watchDoc('settings', 'pembina', raw => {
+        const data = raw || {};
+        if (data.p1) {
+            document.getElementById('p1-name').value = data.p1.name || '';
+            document.getElementById('p1-desc').value = data.p1.desc || '';
+            document.getElementById('p1-photo').value = data.p1.photo || '';
+            const img = document.getElementById('p1-photo-img');
+            if (data.p1.photo) { img.src = data.p1.photo; img.classList.remove('hidden'); document.getElementById('p1-photo-preview').textContent = 'Foto tersimpan'; }
+        }
+        if (data.p2) {
+            document.getElementById('p2-name').value = data.p2.name || '';
+            document.getElementById('p2-desc').value = data.p2.desc || '';
+            document.getElementById('p2-photo').value = data.p2.photo || '';
+            const img = document.getElementById('p2-photo-img');
+            if (data.p2.photo) { img.src = data.p2.photo; img.classList.remove('hidden'); document.getElementById('p2-photo-preview').textContent = 'Foto tersimpan'; }
+        }
+    });
+
+    watchDoc('settings', 'visimisi', raw => {
+        const data = raw || {};
+        document.getElementById('input-visi').value = data.visi || '';
+        document.getElementById('input-misi').value = data.misi || '';
+    });
+
+    watchCollection('pengurus', data => {
+        dataCache.pengurus = data || {};
+        const list = document.getElementById('admin-pengurus-list');
+        document.getElementById('stat-pengurus').textContent = data ? Object.keys(data).length : 0;
+        if (!data) {
+            list.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-8">Belum ada pengurus. Klik Tambah Pengurus.</p>';
+            return;
+        }
+        list.innerHTML = Object.entries(data).map(([id, item]) => `
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3">
+                ${photoThumb(item.photo)}
+                <div class="min-w-0 flex-1">
+                    <h5 class="font-bold text-sm text-slate-900 truncate">${esc(item.name)}</h5>
+                    <p class="text-[11px] text-blue-600 font-bold truncate">${esc(item.role)}</p>
+                </div>
+                <div class="flex gap-1">
+                    <button onclick="editPengurus('${id}')" class="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                    <button onclick="deleteData('pengurus', '${id}', 'Pengurus dihapus')" class="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            </div>`).join('');
+    });
+
+    watchCollection('agendas', data => {
+        dataCache.agendas = data || {};
+        const list = document.getElementById('admin-agenda-list');
+        document.getElementById('stat-agenda').textContent = data ? Object.keys(data).length : 0;
+        if (!data) {
+            list.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Belum ada agenda.</p>';
+            return;
+        }
+        list.innerHTML = Object.entries(data).reverse().map(([id, item]) => {
+            const st = getAgendaStatus(item.date);
+            return `
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-3">
+                ${photoThumb(item.photo)}
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${st.cls}">${st.label}</span>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">${esc(item.category || '')}</span>
+                    </div>
+                    <h5 class="font-bold text-sm text-slate-900">${esc(item.title)}</h5>
+                    <p class="text-[11px] text-blue-600 font-semibold">${esc(item.date)}</p>
+                    <p class="text-[11px] text-slate-500 mt-1 line-clamp-2">${esc(item.desc || '')}</p>
+                </div>
+                <div class="flex gap-1 shrink-0">
+                    <button onclick="editAgenda('${id}')" class="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs"><i class="fa-solid fa-pen"></i></button>
+                    <button onclick="deleteData('agendas', '${id}', 'Agenda dihapus')" class="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            </div>`;
+        }).join('');
+    });
+
+    watchCollection('announcements', data => {
+        dataCache.announcements = data || {};
+        const list = document.getElementById('admin-ann-list');
+        document.getElementById('stat-ann').textContent = data ? Object.keys(data).length : 0;
+        if (!data) {
+            list.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Belum ada pengumuman.</p>';
+            return;
+        }
+        list.innerHTML = Object.entries(data).reverse().map(([id, item]) => `
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-3">
+                ${photoThumb(item.photo)}
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${esc(item.badge || 'Info')}</span>
+                        <span class="text-[10px] text-slate-400">${esc(item.date || '')}</span>
+                    </div>
+                    <h5 class="font-bold text-sm text-slate-900">${esc(item.title)}</h5>
+                    <p class="text-[11px] text-slate-500 mt-1 line-clamp-2">${esc(item.desc || '')}</p>
+                </div>
+                <div class="flex gap-1 shrink-0">
+                    <button onclick="editAnn('${id}')" class="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs"><i class="fa-solid fa-pen"></i></button>
+                    <button onclick="deleteData('announcements', '${id}', 'Pengumuman dihapus')" class="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            </div>`).join('');
+    });
+
+    watchCollection('gallery', data => {
+        dataCache.gallery = data || {};
+        const list = document.getElementById('admin-gallery-list');
+        if (!data) {
+            list.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-8">Belum ada dokumentasi.</p>';
+            return;
+        }
+        list.innerHTML = Object.entries(data).reverse().map(([id, item]) => `
+            <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 group relative">
+                <div class="aspect-square bg-slate-200">
+                    <img src="${esc(item.url)}" alt="${esc(item.desc)}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<div class=\\'w-full h-full flex items-center justify-center text-slate-400\\'><i class=\\'fa-solid fa-image text-2xl\\'></i></div>'">
+                </div>
+                <div class="p-2">
+                    <p class="text-[11px] font-semibold text-slate-700 truncate">${esc(item.desc)}</p>
+                </div>
+                <div class="absolute top-2 right-2 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition">
+                    <button onclick="editGallery('${id}')" class="p-1.5 rounded-lg bg-white/90 text-blue-600 text-xs shadow"><i class="fa-solid fa-pen"></i></button>
+                    <button onclick="deleteData('gallery', '${id}', 'Foto dihapus')" class="p-1.5 rounded-lg bg-white/90 text-rose-600 text-xs shadow"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            </div>`).join('');
+    });
+
+    watchCollection('suggestions', data => {
+        const list = document.getElementById('admin-suggestions-list');
+        document.getElementById('stat-sug').textContent = data ? Object.keys(data).length : 0;
+        if (!data) {
+            list.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Belum ada aspirasi.</p>';
+            return;
+        }
+        list.innerHTML = Object.entries(data).reverse().map(([id, item]) => `
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                <div class="flex justify-between items-start gap-2">
+                    <div>
+                        <p class="text-sm font-bold text-slate-900">${esc(item.name || 'Anonim')}</p>
+                        <p class="text-[11px] text-blue-600 font-semibold">${esc(item.class || '')} · ${esc(item.date || '')}</p>
+                    </div>
+                    <button onclick="deleteData('suggestions', '${id}', 'Aspirasi dihapus')" class="p-2 rounded-lg bg-rose-50 text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>
+                </div>
+                <p class="text-xs text-slate-600 mt-2 leading-relaxed">${esc(item.msg || '')}</p>
+            </div>`).join('');
+    });
+
+    if (isSuper()) {
+        watchCollection('admins', data => {
+            dataCache.admins = data || {};
+            const list = document.getElementById('admin-users-list');
+            if (!list) return;
+            if (!data) {
+                list.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Belum ada admin terdaftar.</p>';
+                return;
+            }
+            list.innerHTML = Object.entries(data).map(([id, item]) => {
+                const isMe = currentUser && currentUser.uid === id;
+                const roleBadge = item.role === 'superadmin'
+                    ? '<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">Super Admin</span>'
+                    : '<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">Admin</span>';
+                return `
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center"><i class="fa-solid fa-user"></i></div>
+                    <div class="min-w-0 flex-1">
+                        <h5 class="font-bold text-sm text-slate-900 truncate">${esc(item.name || item.email || id)}${isMe ? ' <span class="text-[10px] text-emerald-600">(Anda)</span>' : ''}</h5>
+                        <p class="text-[11px] text-slate-500 truncate">${esc(item.email || '')}</p>
+                        <div class="mt-1">${roleBadge}</div>
+                    </div>
+                    ${!isMe ? `<button onclick="removeAdmin('${id}', '${esc(item.email || '')}')" class="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs" title="Hapus dari daftar admin"><i class="fa-solid fa-trash"></i></button>` : ''}
+                </div>`;
+            }).join('');
+        });
+    }
+}
+
+/* ========== SAVE HELPERS ========== */
+async function maybeUpload(fileInputId, hiddenId, folder, existingUrl) {
+    const fileEl = document.getElementById(fileInputId);
+    const file = fileEl && fileEl.files && fileEl.files[0];
+    if (file) {
+        if (!file.type.startsWith('image/')) throw new Error('File harus berupa gambar');
+        if (file.size > 5 * 1024 * 1024) throw new Error('Ukuran maksimal 5MB');
+        showNotification('Mengunggah foto...');
+        const url = await uploadToSupabase(file, folder);
+        if (hiddenId) document.getElementById(hiddenId).value = url;
+        return url;
+    }
+    return existingUrl || (hiddenId ? document.getElementById(hiddenId).value : '') || '';
+}
+
+async function savePembina(e) {
+    e.preventDefault();
+    try {
+        const p1Photo = await maybeUpload('p1-photo-file', 'p1-photo', 'pembina', document.getElementById('p1-photo').value);
+        const p2Photo = await maybeUpload('p2-photo-file', 'p2-photo', 'pembina', document.getElementById('p2-photo').value);
+        await db.collection('settings').doc('pembina').set({
+            p1: { name: document.getElementById('p1-name').value, desc: document.getElementById('p1-desc').value, photo: p1Photo },
+            p2: { name: document.getElementById('p2-name').value, desc: document.getElementById('p2-desc').value, photo: p2Photo }
+        });
+        showNotification('Data pembina disimpan');
+        document.getElementById('p1-photo-file').value = '';
+        document.getElementById('p2-photo-file').value = '';
+    } catch (err) {
+        console.error(err);
+        showNotification('Gagal: ' + (err.message || err), 'error');
+    }
+}
+
+async function saveVisiMisi(e) {
+    e.preventDefault();
+    try {
+        await db.collection('settings').doc('visimisi').set({
+            visi: document.getElementById('input-visi').value,
+            misi: document.getElementById('input-misi').value
+        });
+        showNotification('Visi & Misi disimpan');
+    } catch (err) {
+        console.error(err);
+        showNotification('Gagal menyimpan: ' + (err.code || err.message), 'error');
+    }
+}
+
+function openPengurusModal() {
+    document.getElementById('modal-pengurus-title').textContent = 'Tambah Pengurus';
+    document.getElementById('pengurus-id').value = '';
+    document.getElementById('pengurus-name').value = '';
+    document.getElementById('pengurus-role').value = '';
+    document.getElementById('pengurus-photo').value = '';
+    document.getElementById('pengurus-photo-file').value = '';
+    const prev = document.getElementById('pengurus-photo-preview');
+    prev.classList.add('hidden'); prev.removeAttribute('src');
+    openModal('modal-pengurus');
+}
+function editPengurus(id) {
+    const item = dataCache.pengurus[id] || {};
+    document.getElementById('modal-pengurus-title').textContent = 'Edit Pengurus';
+    document.getElementById('pengurus-id').value = id;
+    document.getElementById('pengurus-name').value = item.name || '';
+    document.getElementById('pengurus-role').value = item.role || '';
+    document.getElementById('pengurus-photo').value = item.photo || '';
+    document.getElementById('pengurus-photo-file').value = '';
+    const prev = document.getElementById('pengurus-photo-preview');
+    if (item.photo) { prev.src = item.photo; prev.classList.remove('hidden'); }
+    else { prev.classList.add('hidden'); }
+    openModal('modal-pengurus');
+}
+async function savePengurus(e) {
+    e.preventDefault();
+    try {
+        const id = document.getElementById('pengurus-id').value;
+        const photo = await maybeUpload('pengurus-photo-file', 'pengurus-photo', 'pengurus', document.getElementById('pengurus-photo').value);
+        const payload = {
+            name: document.getElementById('pengurus-name').value.trim(),
+            role: document.getElementById('pengurus-role').value.trim(),
+            photo: photo || ''
+        };
+        if (id) await db.collection('pengurus').doc(id).update(payload);
+        else await db.collection('pengurus').add({ ...payload, createdAt: serverTime() });
+        showNotification(id ? 'Pengurus diperbarui' : 'Pengurus ditambahkan');
+        closeModal('modal-pengurus');
+    } catch (err) {
+        console.error(err);
+        showNotification('Gagal: ' + (err.message || err), 'error');
+    }
+}
+
+function openAgendaModal() {
+    document.getElementById('modal-agenda-title').textContent = 'Tambah Agenda';
+    document.getElementById('agenda-id').value = '';
+    document.getElementById('agenda-title').value = '';
+    document.getElementById('agenda-date').value = '';
+    document.getElementById('agenda-cat').value = '';
+    document.getElementById('agenda-desc').value = '';
+    document.getElementById('agenda-photo').value = '';
+    document.getElementById('agenda-photo-file').value = '';
+    const prev = document.getElementById('agenda-photo-preview');
+    prev.classList.add('hidden'); prev.removeAttribute('src');
+    openModal('modal-agenda');
+}
+function editAgenda(id) {
+    const item = dataCache.agendas[id] || {};
+    document.getElementById('modal-agenda-title').textContent = 'Edit Agenda';
+    document.getElementById('agenda-id').value = id;
+    document.getElementById('agenda-title').value = item.title || '';
+    document.getElementById('agenda-date').value = item.date || '';
+    document.getElementById('agenda-cat').value = item.category || '';
+    document.getElementById('agenda-desc').value = item.desc || '';
+    document.getElementById('agenda-photo').value = item.photo || '';
+    document.getElementById('agenda-photo-file').value = '';
+    const prev = document.getElementById('agenda-photo-preview');
+    if (item.photo) { prev.src = item.photo; prev.classList.remove('hidden'); }
+    else { prev.classList.add('hidden'); }
+    openModal('modal-agenda');
+}
+async function saveAgenda(e) {
+    e.preventDefault();
+    try {
+        const id = document.getElementById('agenda-id').value;
+        const photo = await maybeUpload('agenda-photo-file', 'agenda-photo', 'agenda', document.getElementById('agenda-photo').value);
+        const payload = {
+            title: document.getElementById('agenda-title').value.trim(),
+            date: document.getElementById('agenda-date').value.trim(),
+            category: document.getElementById('agenda-cat').value.trim(),
+            desc: document.getElementById('agenda-desc').value.trim() || 'Agenda kegiatan resmi OSIS SMK YATPI Godong.',
+            photo: photo || ''
+        };
+        if (id) await db.collection('agendas').doc(id).update(payload);
+        else await db.collection('agendas').add({ ...payload, createdAt: serverTime() });
+        showNotification(id ? 'Agenda diperbarui' : 'Agenda ditambahkan');
+        closeModal('modal-agenda');
+    } catch (err) {
+        console.error(err);
+        showNotification('Gagal: ' + (err.message || err), 'error');
+    }
+}
+
+function openAnnModal() {
+    document.getElementById('modal-ann-title').textContent = 'Tambah Pengumuman';
+    document.getElementById('ann-id').value = '';
+    document.getElementById('ann-title').value = '';
+    document.getElementById('ann-badge').value = '';
+    document.getElementById('ann-desc').value = '';
+    document.getElementById('ann-photo').value = '';
+    document.getElementById('ann-photo-file').value = '';
+    const prev = document.getElementById('ann-photo-preview');
+    prev.classList.add('hidden'); prev.removeAttribute('src');
+    openModal('modal-ann');
+}
+function editAnn(id) {
+    const item = dataCache.announcements[id] || {};
+    document.getElementById('modal-ann-title').textContent = 'Edit Pengumuman';
+    document.getElementById('ann-id').value = id;
+    document.getElementById('ann-title').value = item.title || '';
+    document.getElementById('ann-badge').value = item.badge || '';
+    document.getElementById('ann-desc').value = item.desc || '';
+    document.getElementById('ann-photo').value = item.photo || '';
+    document.getElementById('ann-photo-file').value = '';
+    const prev = document.getElementById('ann-photo-preview');
+    if (item.photo) { prev.src = item.photo; prev.classList.remove('hidden'); }
+    else { prev.classList.add('hidden'); }
+    openModal('modal-ann');
+}
+async function saveAnnouncement(e) {
+    e.preventDefault();
+    try {
+        const id = document.getElementById('ann-id').value;
+        const photo = await maybeUpload('ann-photo-file', 'ann-photo', 'pengumuman', document.getElementById('ann-photo').value);
+        const payload = {
+            title: document.getElementById('ann-title').value.trim(),
+            badge: document.getElementById('ann-badge').value.trim(),
+            desc: document.getElementById('ann-desc').value.trim() || 'Informasi dan pengumuman penting terbaru bagi seluruh siswa.',
+            photo: photo || ''
+        };
+        if (id) {
+            await db.collection('announcements').doc(id).update(payload);
+        } else {
+            payload.date = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            payload.createdAt = serverTime();
+            await db.collection('announcements').add(payload);
+        }
+        showNotification(id ? 'Pengumuman diperbarui' : 'Pengumuman dipublikasikan');
+        closeModal('modal-ann');
+    } catch (err) {
+        console.error(err);
+        showNotification('Gagal: ' + (err.message || err), 'error');
+    }
+}
+
+function openGalleryModal() {
+    document.getElementById('modal-gallery-title').textContent = 'Tambah Dokumentasi';
+    document.getElementById('gallery-id').value = '';
+    document.getElementById('gallery-desc').value = '';
+    document.getElementById('gallery-url').value = '';
+    document.getElementById('gallery-file-input').value = '';
+    const prev = document.getElementById('gallery-photo-preview');
+    prev.classList.add('hidden'); prev.removeAttribute('src');
+    openModal('modal-gallery');
+}
+function editGallery(id) {
+    const item = dataCache.gallery[id] || {};
+    document.getElementById('modal-gallery-title').textContent = 'Edit Dokumentasi';
+    document.getElementById('gallery-id').value = id;
+    document.getElementById('gallery-desc').value = item.desc || '';
+    document.getElementById('gallery-url').value = item.url || '';
+    document.getElementById('gallery-file-input').value = '';
+    const prev = document.getElementById('gallery-photo-preview');
+    if (item.url) { prev.src = item.url; prev.classList.remove('hidden'); }
+    else { prev.classList.add('hidden'); }
+    openModal('modal-gallery');
+}
+async function saveGallery(e) {
+    e.preventDefault();
+    try {
+        const id = document.getElementById('gallery-id').value;
+        const fileEl = document.getElementById('gallery-file-input');
+        let url = document.getElementById('gallery-url').value;
+        if (fileEl.files[0]) {
+            url = await maybeUpload('gallery-file-input', 'gallery-url', 'gallery', url);
+        }
+        if (!url) {
+            showNotification('Pilih foto terlebih dahulu', 'error');
+            return;
+        }
+        const payload = {
+            url,
+            desc: document.getElementById('gallery-desc').value.trim()
+        };
+        if (id) await db.collection('gallery').doc(id).update(payload);
+        else await db.collection('gallery').add({ ...payload, createdAt: serverTime() });
+        showNotification(id ? 'Dokumentasi diperbarui' : 'Foto diunggah');
+        closeModal('modal-gallery');
+    } catch (err) {
+        console.error(err);
+        showNotification('Gagal: ' + (err.message || err), 'error');
+    }
+}
+
+function deleteData(col, id, msg) {
+    if (!confirm('Yakin ingin menghapus data ini?')) return;
+    db.collection(col).doc(id).delete()
+        .then(() => showNotification(msg || 'Data dihapus'))
+        .catch(err => { console.error(err); showNotification('Gagal menghapus: ' + (err.code || err.message), 'error'); });
+}
+
+/* ========== KELOLA ADMIN (Super Admin) ========== */
+function openAdminModal() {
+    if (!isSuper()) {
+        showNotification('Hanya Super Admin yang bisa menambah akun', 'error');
+        return;
+    }
+    document.getElementById('new-admin-name').value = '';
+    document.getElementById('new-admin-email').value = '';
+    document.getElementById('new-admin-pass').value = '';
+    document.getElementById('new-admin-role').value = 'admin';
+    openModal('modal-admin');
+}
+
+/**
+ * Membuat akun Auth + dokumen admins/{uid}.
+ * Pakai Secondary App agar sesi Super Admin tidak terganti
+ * (createUserWithEmailAndPassword di app utama akan sign-in sebagai user baru).
+ */
+async function createAdminAccount(e) {
+    e.preventDefault();
+    if (!isSuper()) {
+        showNotification('Hanya Super Admin', 'error');
+        return;
+    }
+    const name = document.getElementById('new-admin-name').value.trim();
+    const email = document.getElementById('new-admin-email').value.trim();
+    const pass = document.getElementById('new-admin-pass').value;
+    const role = document.getElementById('new-admin-role').value === 'superadmin' ? 'superadmin' : 'admin';
+
+    if (pass.length < 6) {
+        showNotification('Password minimal 6 karakter', 'error');
+        return;
+    }
+
+    showNotification('Membuat akun...');
+    let secondaryApp = null;
+    try {
+        // App kedua: buat user tanpa mengganti sesi Super Admin di app utama
+        secondaryApp = firebase.apps.find(a => a.name === 'AdminCreator')
+            || firebase.initializeApp(firebaseConfig, 'AdminCreator');
+        const secondaryAuth = secondaryApp.auth();
+
+        const cred = await secondaryAuth.createUserWithEmailAndPassword(email, pass);
+        const newUid = cred.user.uid;
+
+        // Tulis dokumen admin SELAGI masih login sebagai Super Admin (app utama)
+        await db.collection('admins').doc(newUid).set({
+            email,
+            name,
+            role,
+            createdAt: serverTime(),
+            createdBy: currentUser.uid
+        });
+
+        await secondaryAuth.signOut();
+        showNotification('Akun admin berhasil dibuat');
+        closeModal('modal-admin');
+    } catch (err) {
+        console.error(err);
+        let msg = err.message || 'Gagal membuat akun';
+        if (err.code === 'auth/email-already-in-use') msg = 'Email sudah terdaftar di Authentication';
+        else if (err.code === 'auth/weak-password') msg = 'Password terlalu lemah';
+        else if (err.code === 'permission-denied') {
+            msg = 'Permission denied: pastikan dokumen admins/{UID Anda} ada dan role = superadmin, serta Rules sudah di-Publish.';
+        }
+        showNotification(msg, 'error');
+        try {
+            if (secondaryApp) await secondaryApp.auth().signOut();
+        } catch (_) {}
+    }
+}
+
+async function removeAdmin(uid, email) {
+    if (!isSuper()) return;
+    if (currentUser && currentUser.uid === uid) {
+        showNotification('Tidak bisa menghapus akun sendiri', 'error');
+        return;
+    }
+    if (!confirm('Hapus akses admin untuk ' + (email || uid) + '?\n\nCatatan: akun Auth tetap ada di Firebase Authentication; hanya hak admin di website yang dicabut. Hapus user di Console jika perlu.')) return;
+    try {
+        await db.collection('admins').doc(uid).delete();
+        showNotification('Akses admin dicabut');
+    } catch (err) {
+        console.error(err);
+        showNotification('Gagal: ' + (err.code || err.message), 'error');
+    }
+}
+
+// Auth dipantau oleh auth.onAuthStateChanged — tidak perlu checkAuth()
+</script>
+</body>
+</html>
